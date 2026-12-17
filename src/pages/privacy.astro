@@ -1,0 +1,58 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="Privacy Policy — Roviolt"
+  description="Roviolt privacy policy placeholder. Learn how privacy-first architecture protects your identity and data across the Roviolt ecosystem."
+  canonical="https://roviolt.com/privacy/"
+  robots="noindex, follow"
+  includeJsonLd={false}
+>
+  <Header />
+  <main id="main" tabindex="-1" class="focus:outline-none">
+    <article
+      class="shell max-w-3xl pb-24 pt-[clamp(3rem,6vw,5.5rem)]"
+    >
+      <p class="eyebrow">
+        <span class="text-signal-ink">Legal</span>
+        <span class="text-line-strong" aria-hidden="true">/</span>
+        Privacy
+      </p>
+      <h1 class="display display-lg mt-5">Privacy Policy</h1>
+
+      <p class="mt-6">
+        <span class="chip chip-accent tone-primary">
+          <span class="status-dot" aria-hidden="true"></span>
+          Placeholder — full policy coming soon
+        </span>
+      </p>
+
+      <p class="lead mt-7">
+        Roviolt is built privacy-first: identity is handled by Roviolt ID at
+        <span class="font-mono text-[0.9em] text-ink">auth.roviolt.com</span>, data collection is
+        kept to the minimum each product needs, and traffic is encrypted in transit. This page will
+        hold the complete privacy policy for roviolt.com and its subdomains.
+      </p>
+
+      <div class="mt-12 border-t border-line pt-8">
+        <h2 class="display display-sm">What this policy will cover</h2>
+        <ul class="mt-5 grid list-disc gap-2.5 pl-5 text-ink-2 marker:text-signal">
+          <li>What data is collected by Roviolt ID, Academy Roviolt, and AI Roviolt.</li>
+          <li>How single sign-on sessions and cookies are used across subdomains.</li>
+          <li>Your choices, data retention, and how to get in touch with us.</li>
+        </ul>
+      </div>
+
+      <p class="mt-10 border-t border-line pt-6 text-sm text-mute">
+        Questions in the meantime? Email
+        <a class="link font-medium text-ink" href="mailto:hello@roviolt.com">hello@roviolt.com</a>
+        or return to the
+        <a class="link font-medium text-ink" href="/">Roviolt home page</a>.
+      </p>
+    </article>
+  </main>
+  <Footer />
+</Layout>

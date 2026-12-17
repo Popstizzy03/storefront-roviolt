@@ -1,0 +1,58 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="Terms of Use — Roviolt"
+  description="Roviolt terms of use placeholder. Terms for using roviolt.com, Academy Roviolt, AI Roviolt, and Roviolt ID."
+  canonical="https://roviolt.com/terms/"
+  robots="noindex, follow"
+  includeJsonLd={false}
+>
+  <Header />
+  <main id="main" tabindex="-1" class="focus:outline-none">
+    <article
+      class="shell max-w-3xl pb-24 pt-[clamp(3rem,6vw,5.5rem)]"
+    >
+      <p class="eyebrow">
+        <span class="text-signal-ink">Legal</span>
+        <span class="text-line-strong" aria-hidden="true">/</span>
+        Terms
+      </p>
+      <h1 class="display display-lg mt-5">Terms of Use</h1>
+
+      <p class="mt-6">
+        <span class="chip chip-accent tone-primary">
+          <span class="status-dot" aria-hidden="true"></span>
+          Placeholder — full terms coming soon
+        </span>
+      </p>
+
+      <p class="lead mt-7">
+        The Roviolt ecosystem is growing: Academy Roviolt is available now in early testing, AI
+        Roviolt is in active build with early access, and Roviolt ID provides core identity
+        infrastructure. This page will hold the complete terms of use for roviolt.com and every
+        Roviolt product.
+      </p>
+
+      <div class="mt-12 border-t border-line pt-8">
+        <h2 class="display display-sm">What these terms will cover</h2>
+        <ul class="mt-5 grid list-disc gap-2.5 pl-5 text-ink-2 marker:text-signal">
+          <li>Acceptable use of Academy Roviolt, AI Roviolt, and Roviolt ID.</li>
+          <li>Credit-backed AI usage, billing, and regional payment terms.</li>
+          <li>Early access and early testing availability, plus account responsibilities.</li>
+        </ul>
+      </div>
+
+      <p class="mt-10 border-t border-line pt-6 text-sm text-mute">
+        Questions in the meantime? Email
+        <a class="link font-medium text-ink" href="mailto:hello@roviolt.com">hello@roviolt.com</a>
+        or return to the
+        <a class="link font-medium text-ink" href="/">Roviolt home page</a>.
+      </p>
+    </article>
+  </main>
+  <Footer />
+</Layout>

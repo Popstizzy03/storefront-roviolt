@@ -1,23 +1,282 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import '../styles/global.css';
+import SEOHead from '../components/SEOHead.astro';
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  image?: string;
+  imageAlt?: string;
+  robots?: string;
+  includeJsonLd?: boolean;
+}
+
+const {
+  title = 'Roviolt — One Ecosystem to Learn, Build, and Automate with AI',
+  description = 'Roviolt connects practical learning, multi-model AI tools, and one secure identity. Explore Academy Roviolt, AI Roviolt, and Roviolt ID — one ecosystem for creators, students, developers, and growing businesses.',
+  canonical = 'https://roviolt.com/',
+  image,
+  imageAlt,
+  robots,
+  includeJsonLd = true,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F3F1EC" />
+
+    <!-- Zero-flicker theme bootstrap: runs synchronously before first paint -->
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme');
+          var mode =
+            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          var resolved =
+            mode === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : mode;
+          var root = document.documentElement;
+          root.setAttribute('data-theme', resolved);
+          root.classList.toggle('dark', resolved === 'dark');
+          root.style.colorScheme = resolved;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0D0D0C' : '#F3F1EC');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <SEOHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      image={image}
+      imageAlt={imageAlt}
+      robots={robots}
+      includeJsonLd={includeJsonLd}
+    />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <slot name="head" />
+  </head>
+  <body id="top" class="min-h-dvh bg-paper font-sans text-ink antialiased">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <span class="sr-only" role="status" aria-live="polite" data-theme-status></span>
+    <slot />
+
+    <script>
+      const year = new Date().getFullYear();
+      document.querySelectorAll<HTMLElement>('[data-current-year]').forEach((el) => {
+        el.textContent = String(year);
+      });
+
+      type ThemeMode = 'light' | 'dark' | 'system';
+
+      const STORAGE_KEY = 'theme';
+      const root = document.documentElement;
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const status = document.querySelector<HTMLElement>('[data-theme-status]');
+
+      const parseMode = (value: string | null): ThemeMode =>
+        value === 'light' || value === 'dark' || value === 'system' ? value : 'system';
+
+      const labels: Record<ThemeMode, string> = {
+        system: 'System theme',
+        light: 'Light theme',
+        dark: 'Dark theme',
+      };
+
+      const nextMode: Record<ThemeMode, ThemeMode> = {
+        system: 'light',
+        light: 'dark',
+        dark: 'system',
+      };
+
+      const resolvedOf = (value: ThemeMode): 'light' | 'dark' =>
+        value === 'system' ? (media.matches ? 'dark' : 'light') : value;
+
+      const readStoredMode = (): ThemeMode => {
+        try {
+          return parseMode(localStorage.getItem(STORAGE_KEY));
+        } catch {
+          return 'system';
+        }
+      };
+
+      let mode: ThemeMode = readStoredMode();
+
+      function renderTheme() {
+        const resolved = resolvedOf(mode);
+        root.setAttribute('data-theme', resolved);
+        root.classList.toggle('dark', resolved === 'dark');
+        root.style.colorScheme = resolved;
+        if (themeMeta) themeMeta.setAttribute('content', resolved === 'dark' ? '#0D0D0C' : '#F3F1EC');
+
+        if (toggle) {
+          toggle.dataset.mode = mode;
+          const next = nextMode[mode];
+          const label = `${labels[mode]} active. Switch to ${labels[next].toLowerCase()}.`;
+          toggle.setAttribute('aria-label', label);
+          toggle.setAttribute('title', label);
+        }
+      }
+
+      function setTheme(next: ThemeMode) {
+        mode = next;
+        try {
+          localStorage.setItem(STORAGE_KEY, next);
+        } catch {
+          /* storage unavailable — still apply for this session */
+        }
+        renderTheme();
+        if (status) status.textContent = `${labels[next]} selected.`;
+      }
+
+      toggle?.addEventListener('click', () => setTheme(nextMode[mode]));
+
+      media.addEventListener('change', () => {
+        if (mode === 'system') renderTheme();
+      });
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY) {
+          mode = parseMode(event.newValue);
+          renderTheme();
+        }
+      });
+
+      renderTheme();
+
+      /* Mobile navigation ---------------------------------------------------- */
+      const menuToggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+      const mobileNav = document.querySelector<HTMLElement>('[data-mobile-nav]');
+      const menuOpenIcon = menuToggle?.querySelector<HTMLElement>('[data-icon-open]');
+      const menuCloseIcon = menuToggle?.querySelector<HTMLElement>('[data-icon-close]');
+
+      function setMenu(open: boolean) {
+        if (!menuToggle || !mobileNav) return;
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+        mobileNav.dataset.open = String(open);
+        mobileNav.setAttribute('aria-hidden', String(!open));
+        if (open) mobileNav.removeAttribute('inert');
+        else mobileNav.setAttribute('inert', '');
+        document.documentElement.classList.toggle('menu-open', open);
+        menuOpenIcon?.classList.toggle('hidden', open);
+        menuCloseIcon?.classList.toggle('hidden', !open);
+      }
+
+      setMenu(false);
+
+      menuToggle?.addEventListener('click', () => {
+        setMenu(menuToggle.getAttribute('aria-expanded') !== 'true');
+      });
+
+      mobileNav?.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setMenu(false));
+      });
+
+      document.addEventListener('keydown', (event) => {
+        const menuOpen = menuToggle?.getAttribute('aria-expanded') === 'true';
+        if (!menuOpen || !menuToggle || !mobileNav) return;
+
+        if (event.key === 'Escape') {
+          setMenu(false);
+          menuToggle.focus();
+          return;
+        }
+
+        if (event.key !== 'Tab') return;
+
+        const focusable = [
+          ...document.querySelectorAll<HTMLElement>('.site-header a[href], .site-header button'),
+          ...mobileNav.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'),
+        ].filter((el) => el.getClientRects().length > 0);
+
+        if (focusable.length === 0) return;
+
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        const active = document.activeElement;
+
+        if (event.shiftKey && (active === first || !focusable.includes(active as HTMLElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+
+      window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
+        if (event.matches) setMenu(false);
+      });
+
+      /* Active section highlighting ----------------------------------------- */
+      const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-nav-link]'));
+      const sectionIds = Array.from(
+        new Set(
+          navLinks
+            .map((link) => link.hash.replace(/^#/, ''))
+            .filter((id) => id.length > 0 && document.getElementById(id) !== null),
+        ),
+      );
+
+      if (sectionIds.length > 0) {
+        let ticking = false;
+
+        const updateActiveLink = () => {
+          ticking = false;
+          const probe = window.scrollY + window.innerHeight * 0.35;
+          let currentId = '';
+
+          for (const id of sectionIds) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            const top = el.getBoundingClientRect().top + window.scrollY;
+            if (top <= probe) currentId = id;
+          }
+
+          if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+            currentId = sectionIds[sectionIds.length - 1] ?? currentId;
+          }
+
+          navLinks.forEach((link) => {
+            if (currentId && link.hash === `#${currentId}`) {
+              link.setAttribute('aria-current', 'true');
+            } else {
+              link.removeAttribute('aria-current');
+            }
+          });
+        };
+
+        window.addEventListener(
+          'scroll',
+          () => {
+            if (!ticking) {
+              ticking = true;
+              window.requestAnimationFrame(updateActiveLink);
+            }
+          },
+          { passive: true },
+        );
+        updateActiveLink();
+      }
+    </script>
+  </body>
+</html>

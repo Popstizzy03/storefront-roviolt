@@ -1,0 +1,124 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  image?: string;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  robots?: string;
+  includeJsonLd?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonical = 'https://roviolt.com/',
+  image = 'https://roviolt.com/og-image.png',
+  imageAlt = 'Roviolt — One Ecosystem to Learn, Build, and Automate with AI',
+  type = 'website',
+  robots = 'index, follow',
+  includeJsonLd = true,
+} = Astro.props;
+
+const organizationId = 'https://roviolt.com/#organization';
+const websiteId = 'https://roviolt.com/#website';
+
+const subdomains = [
+  {
+    name: 'Academy Roviolt',
+    url: 'https://academy.roviolt.com/',
+    description: 'Practical learning paths and courses for creators, students, and developers.',
+  },
+  {
+    name: 'AI Roviolt',
+    url: 'https://ai.roviolt.com/',
+    description:
+      'Multi-model chat, reusable AI apps, and credit-backed usage for builders and businesses.',
+  },
+  {
+    name: 'Roviolt ID',
+    url: 'https://auth.roviolt.com/',
+    description: 'OIDC single sign-on and unified identity across the Roviolt ecosystem.',
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': organizationId,
+      name: 'Roviolt',
+      url: 'https://roviolt.com/',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://roviolt.com/apple-touch-icon.png',
+        width: 180,
+        height: 180,
+      },
+      description:
+        'Roviolt is a connected ecosystem of learning, AI tools, and unified identity built for creators, students, developers, and growing businesses.',
+      subOrganization: subdomains.map(({ name, url, description }) => ({
+        '@type': 'Organization',
+        '@id': `${url}#organization`,
+        name,
+        url,
+        description,
+        parentOrganization: { '@id': organizationId },
+      })),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      url: 'https://roviolt.com/',
+      name: 'Roviolt',
+      description:
+        'The central hub for the Roviolt ecosystem: Academy Roviolt, AI Roviolt, and Roviolt ID.',
+      inLanguage: 'en',
+      publisher: { '@id': organizationId },
+      hasPart: subdomains.map(({ name, url, description }) => ({
+        '@type': 'WebSite',
+        '@id': `${url}#website`,
+        name,
+        url,
+        description,
+        inLanguage: 'en',
+        publisher: { '@id': organizationId },
+      })),
+    },
+  ],
+};
+
+const jsonLdString = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta name="robots" content={robots} />
+
+<!-- Open Graph -->
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:type" content={type} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={imageAlt} />
+<meta property="og:site_name" content="Roviolt" />
+<meta property="og:locale" content="en_US" />
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+{
+  includeJsonLd && (
+    <script type="application/ld+json" is:inline set:html={jsonLdString}></script>
+  )
+}

@@ -1,0 +1,120 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/' || pathname === '';
+const prefix = isHome ? '' : '/';
+
+const links = [
+  { label: 'Ecosystem', href: `${prefix}#ecosystem` },
+  { label: "Who It's For", href: `${prefix}#audience` },
+  { label: 'Architecture & Security', href: `${prefix}#architecture` },
+  { label: 'Contact', href: `${prefix}#contact` },
+];
+---
+
+<header class="site-header">
+  <div class="shell flex h-(--header-h) items-center justify-between gap-4">
+    <a href="/" class="inline-flex items-center py-1" aria-label="Roviolt — home">
+      <Logo />
+    </a>
+
+    <nav aria-label="Primary" class="hidden items-center gap-7 lg:flex">
+      {
+        links.map((link) => (
+          <a href={link.href} class="nav-link" data-nav-link>
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="icon-button theme-toggle"
+        data-theme-toggle
+        data-mode="system"
+        aria-label="System theme active. Switch to light theme."
+        title="System theme active. Switch to light theme."
+      >
+        <span class="theme-icon theme-icon-system">
+          <Icon name="monitor" class="h-[18px] w-[18px]" />
+        </span>
+        <span class="theme-icon theme-icon-light">
+          <Icon name="sun" class="h-[18px] w-[18px]" />
+        </span>
+        <span class="theme-icon theme-icon-dark">
+          <Icon name="moon" class="h-[18px] w-[18px]" />
+        </span>
+      </button>
+
+      <a href="https://auth.roviolt.com/login" class="header-cta hidden sm:inline-flex">
+        Sign in
+        <Icon name="arrowUpRight" class="h-3.5 w-3.5" />
+      </a>
+
+      <button
+        type="button"
+        class="icon-button lg:hidden"
+        data-menu-toggle
+        aria-controls="mobile-nav"
+        aria-expanded="false"
+        aria-label="Open navigation menu"
+      >
+        <span data-icon-open class="inline-flex">
+          <Icon name="menu" class="h-[18px] w-[18px]" />
+        </span>
+        <span data-icon-close class="hidden">
+          <Icon name="close" class="h-[18px] w-[18px]" />
+        </span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="mobile-nav" class="mobile-menu lg:hidden" data-mobile-nav aria-hidden="true" inert>
+  <div class="mobile-menu-panel">
+    <nav aria-label="Mobile" class="shell flex min-h-full flex-col py-6">
+      <ul>
+        {
+          links.map((link, index) => (
+            <li class="mobile-menu-item" style={`--i:${index}`}>
+              <a href={link.href} class="mobile-menu-link" data-nav-link>
+                <span class="mobile-menu-index meta">{String(index + 1).padStart(2, '0')}</span>
+                <span class="display display-md">{link.label}</span>
+                <Icon name="arrowUpRight" class="ml-auto h-5 w-5 shrink-0 text-mute" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="mobile-menu-item mt-auto pt-8" style={`--i:${links.length}`}>
+        <a href="https://auth.roviolt.com/login" class="btn w-full">
+          Sign in with Roviolt ID
+          <span class="btn-dot">
+            <Icon name="arrowUpRight" class="h-4 w-4" />
+          </span>
+        </a>
+        <div class="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-mute">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="status-dot tone-success" aria-hidden="true"></span>
+            Academy available now
+          </span>
+          <span aria-hidden="true">·</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="status-dot tone-sky" aria-hidden="true"></span>
+            AI early access
+          </span>
+          <span aria-hidden="true">·</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="status-dot tone-primary" aria-hidden="true"></span>
+            Roviolt ID live
+          </span>
+        </div>
+      </div>
+    </nav>
+  </div>
+</div>

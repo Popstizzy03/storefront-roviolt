@@ -1,46 +1,96 @@
-# Astro Starter Kit: Basics
+# Roviolt — Ecosystem Storefront
 
-```sh
-pnpm create astro@latest -- --template basics
-```
+The central landing page for [roviolt.com](https://roviolt.com): a connected ecosystem of
+learning, AI tools, and unified identity.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+- **Academy Roviolt** — https://academy.roviolt.com (Early Testing / Available Now)
+- **AI Roviolt** — https://ai.roviolt.com (In Active Build / Early Access)
+- **Roviolt ID** — https://auth.roviolt.com (Core Infrastructure)
 
-## 🚀 Project Structure
+## Stack
 
-Inside of your Astro project, you'll see the following folders and files:
+- [Astro 7](https://docs.astro.build) with static output (`output: 'static'`)
+- TypeScript strict mode
+- Tailwind CSS v4 via `@tailwindcss/vite` with semantic design tokens
+- `@astrojs/sitemap` + `robots.txt`
+- Cloudflare Workers/Pages-ready static assets (`wrangler.jsonc`, `public/_headers`)
+
+## Features
+
+- Sticky glassmorphic header with anchor navigation, scroll-progress line, accessible theme toggle, and an animated full-screen overlay mobile menu
+- Light / dark / system theme with a zero-flicker inline bootstrap script (`localStorage` key: `theme`)
+- Editorial layout with a big-type hero, simple ecosystem product rows, dual-audience section, trust columns, and dark footer CTA
+- Lightweight canvas hero background: metallic fingerprint ridges with travelling electric arcs (honours `prefers-reduced-motion`, pauses off-screen, recolours with the theme)
+- Copyright and hero years update automatically in the browser via `[data-current-year]` (with build-time fallback)
+- Self-hosted Epilogue (display) and Mona Sans (body) fonts
+- Reusable `<SEOHead />` component: canonical, robots, Open Graph, Twitter cards, and JSON-LD
+  (`@graph` with `Organization` and `WebSite` schemas for Roviolt and its subdomains)
+- Custom Roviolt brand mark, favicons, and generated Open Graph image
+- Minimal client-side JS (theme, mobile nav with focus trap, active section highlighting)
+
+## Project Structure
 
 ```text
 /
 ├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+│   ├── _headers
+│   ├── apple-touch-icon.png
+│   ├── favicon.ico
+│   ├── favicon.svg
+│   ├── fonts/
+│   │   ├── epilogue/
+│   │   └── mona-sans/
+│   ├── og-image.png
+│   └── robots.txt
+├── src/
+│   ├── components/
+│   │   ├── AudienceStrip.astro
+│   │   ├── EcosystemGrid.astro
+│   │   ├── Footer.astro
+│   │   ├── Header.astro
+│   │   ├── Hero.astro
+│   │   ├── Icon.astro
+│   │   ├── Logo.astro
+│   │   ├── SEOHead.astro
+│   │   └── TrustStrip.astro
+│   ├── layouts/
+│   │   └── Layout.astro
+│   ├── pages/
+│   │   ├── index.astro
+│   │   ├── privacy.astro
+│   │   └── terms.astro
+│   └── styles/
+│       └── global.css
+├── astro.config.mjs
+├── tsconfig.json
+└── wrangler.jsonc
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+## Commands
 
-## 🧞 Commands
+| Command         | Action                                       |
+| :-------------- | :------------------------------------------- |
+| `pnpm install`  | Install dependencies                         |
+| `pnpm dev`      | Start the dev server at `localhost:4321`     |
+| `pnpm build`    | Build the static production site to `dist/`  |
+| `pnpm preview`  | Preview the production build locally         |
+| `pnpm astro ...`| Run Astro CLI commands                       |
 
-All commands are run from the root of the project, from a terminal:
+## Deployment (Cloudflare)
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+The build is fully static. Deploy `dist/` to Cloudflare Workers static assets or Cloudflare
+Pages:
 
-## 👀 Want to learn more?
+```sh
+pnpm build
+npx wrangler deploy        # uses wrangler.jsonc -> ./dist
+```
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Or connect the repository to Cloudflare Pages with build command `pnpm build` and output
+directory `dist`.
+
+## Editing Theme Tokens
+
+Semantic design tokens live in `src/styles/global.css` under `:root` (light) and
+`html[data-theme="dark"]` (dark), then are exposed to Tailwind via `@theme inline`. Theme
+preference is stored in `localStorage` under the key `theme` (`light`, `dark`, or `system`).

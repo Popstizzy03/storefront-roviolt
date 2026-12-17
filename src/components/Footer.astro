@@ -1,0 +1,109 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+
+const year = new Date().getFullYear();
+
+const ecosystemLinks = [
+  { label: 'Academy Roviolt', href: 'https://academy.roviolt.com' },
+  { label: 'AI Roviolt', href: 'https://ai.roviolt.com' },
+  { label: 'Roviolt ID', href: 'https://auth.roviolt.com' },
+  { label: 'Sign in with Roviolt ID', href: 'https://auth.roviolt.com/login' },
+];
+
+const statuses = [
+  { label: 'Academy Roviolt — Early Testing / Available Now', tone: 'tone-success' },
+  { label: 'AI Roviolt — In Active Build / Early Access', tone: 'tone-sky' },
+  { label: 'Roviolt ID — Core Infrastructure', tone: 'tone-primary' },
+];
+---
+
+<footer id="contact" class="site-footer on-ink border-t border-line">
+  <div class="shell pt-[clamp(4.5rem,3rem+6vw,8rem)]">
+    <a href="https://auth.roviolt.com/login" class="footer-cta group">
+      <span class="display display-xl inline-flex items-center">
+        Sign in
+        <span class="footer-arrow" aria-hidden="true">
+          <Icon name="arrowRight" class="h-[0.5em] w-[0.5em]" />
+        </span>
+      </span>
+      <span class="display display-md mt-2 text-mute">with Roviolt ID</span>
+    </a>
+
+    <div class="mt-14 grid gap-10 md:grid-cols-12 md:gap-8">
+      <div class="md:col-span-5">
+        <a href="/" class="inline-flex items-center py-1" aria-label="Roviolt — home">
+          <Logo />
+        </a>
+        <p class="mt-5 max-w-sm text-[0.9375rem] leading-relaxed text-mute">
+          A connected ecosystem of learning, AI tools, and unified identity — built for creators,
+          students, developers, and growing businesses.
+        </p>
+
+        <ul class="mt-7 grid gap-2.5 text-sm">
+          {
+            statuses.map((status) => (
+              <li class:list={['flex items-start gap-2.5', status.tone]}>
+                <span class="status-dot mt-1.5" aria-hidden="true" />
+                <span>{status.label}</span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="mt-6 max-w-sm border-t border-line pt-4 text-xs leading-relaxed text-mute">
+          Every Roviolt product is secured by OIDC single sign-on through
+          <span class="font-mono">auth.roviolt.com</span>, with privacy-first defaults across the
+          ecosystem.
+        </p>
+      </div>
+
+      <nav aria-label="Ecosystem" class="md:col-span-3 md:col-start-7">
+        <h2 class="footer-heading">Ecosystem</h2>
+        <ul class="mt-4 grid gap-2.5">
+          {
+            ecosystemLinks.map((link) => (
+              <li>
+                <a class="footer-link" href={link.href}>
+                  {link.label}
+                  <Icon name="arrowUpRight" class="h-3.5 w-3.5" />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="md:col-span-3">
+        <h2 class="footer-heading">Contact &amp; legal</h2>
+        <ul class="mt-4 grid gap-2.5">
+          <li>
+            <a class="footer-link" href="mailto:hello@roviolt.com">
+              <Icon name="mail" class="h-4 w-4" />
+              hello@roviolt.com
+            </a>
+          </li>
+          <li>
+            <a class="footer-link" href="/privacy/">Privacy Policy</a>
+          </li>
+          <li>
+            <a class="footer-link" href="/terms/">Terms of Use</a>
+          </li>
+        </ul>
+        <p class="mt-4 text-xs leading-relaxed text-mute">
+          Privacy and terms pages are placeholders while the full legal policies are finalized.
+        </p>
+      </div>
+    </div>
+
+    <div
+      class="mt-14 flex flex-col gap-3 border-t border-line py-6 text-xs text-mute sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>© <span data-current-year>{year}</span> Roviolt. All rights reserved.</p>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <p class="meta">roviolt.com · Learn · Build · Automate</p>
+        <a href="#top" class="footer-link text-xs">Back to top ↑</a>
+      </div>
+    </div>
+  </div>
+</footer>

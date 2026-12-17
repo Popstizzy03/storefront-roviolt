@@ -1,0 +1,401 @@
+---
+import Icon from './Icon.astro';
+
+const year = new Date().getFullYear();
+
+const products = [
+  {
+    index: '01 / Learn',
+    name: 'Academy Roviolt',
+    domain: 'academy.roviolt.com',
+    href: 'https://academy.roviolt.com',
+    status: 'Early Testing / Available Now',
+    tone: 'tone-success',
+  },
+  {
+    index: '02 / Build',
+    name: 'AI Roviolt',
+    domain: 'ai.roviolt.com',
+    href: 'https://ai.roviolt.com',
+    status: 'In Active Build / Early Access',
+    tone: 'tone-sky',
+  },
+  {
+    index: '03 / Identity',
+    name: 'Roviolt ID',
+    domain: 'auth.roviolt.com',
+    href: 'https://auth.roviolt.com',
+    status: 'Core Infrastructure',
+    tone: 'tone-primary',
+  },
+];
+---
+
+<section class="hero">
+  <canvas class="hero-fingerprint" data-hero-fingerprint aria-hidden="true"></canvas>
+
+  <div class="shell hero-inner relative z-10">
+    <p class="eyebrow">
+      <span class="status-dot status-dot-pulse tone-success" aria-hidden="true"></span>
+      Roviolt Ecosystem
+      <span class="text-line-strong" aria-hidden="true">/</span>
+      <span data-current-year>{year}</span>
+    </p>
+
+    <h1 class="display display-xxl mt-6">
+      <span class="mask-line" style="--i:0"><span>One ecosystem</span></span>
+      <span class="mask-line" style="--i:1"><span>to learn, build,</span></span>
+      <span class="mask-line" style="--i:2"><span>and automate with AI.</span></span>
+    </h1>
+
+    <p class="lead mt-8 max-w-[42rem]">
+      Roviolt connects practical learning, multi-model AI tools, and one secure identity — so
+      creators, students, developers, and growing businesses can move from idea to execution
+      without switching contexts.
+    </p>
+
+    <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <a href="https://academy.roviolt.com" class="btn">
+        Explore Academy Roviolt
+        <span class="btn-dot">
+          <Icon name="arrowRight" class="h-4 w-4" />
+        </span>
+      </a>
+      <a href="https://auth.roviolt.com/login" class="btn btn-ghost">
+        Sign in with Roviolt ID
+        <span class="btn-dot">
+          <Icon name="arrowUpRight" class="h-4 w-4" />
+        </span>
+      </a>
+    </div>
+
+    <p class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mute">
+      <span>One account via Roviolt ID</span>
+      <span aria-hidden="true">·</span>
+      <span>OIDC single sign-on</span>
+      <span aria-hidden="true">·</span>
+      <span>Privacy-first by design</span>
+    </p>
+  </div>
+
+  <nav aria-label="Ecosystem products" class="shell relative z-10">
+    <div class="index-strip">
+      {
+        products.map((product) => (
+          <a href={product.href} class:list={['index-item group', product.tone]}>
+            <span class="flex items-center justify-between gap-3">
+              <span class="meta">{product.index}</span>
+              <Icon
+                name="arrowUpRight"
+                class="h-4 w-4 text-mute transition duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+              />
+            </span>
+            <span class="display display-sm mt-4">{product.name}</span>
+            <span class="mt-1.5 font-mono text-xs text-mute">{product.domain}</span>
+            <span class="chip chip-accent mt-4 self-start">
+              <span class="status-dot" aria-hidden="true"></span>
+              {product.status}
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+</section>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-fingerprint]');
+  const hero = canvas?.closest<HTMLElement>('.hero');
+  const ctx = canvas?.getContext('2d');
+
+  if (canvas && hero && ctx) {
+    type Point = [number, number];
+
+    const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let reduced = reduceQuery.matches;
+    let dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    let visible = true;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    let width = 0;
+    let height = 0;
+    let cx = 0;
+    let cy = 0;
+    let baseMax = 0;
+    let aspectX = 0.86;
+    let aspectY = 1.4;
+    let fingerprint: Point[][] = [];
+    let staticLayer: HTMLCanvasElement | null = null;
+    let raf = 0;
+    let lastDraw = 0;
+    let resizeTimer = 0;
+
+    const buildFingerprint = () => {
+      const mobile = width < 768;
+      aspectX = mobile ? 0.92 : 0.86;
+      aspectY = mobile ? 1.34 : 1.4;
+      cx = width * (mobile ? 0.72 : 0.8);
+      cy = height * (mobile ? 0.27 : 0.45);
+      baseMax = Math.min(width * (mobile ? 0.36 : 0.24), height * (mobile ? 0.22 : 0.44));
+
+      const ridges = 34;
+      const gap = baseMax / (ridges + 1.2);
+      fingerprint = [];
+
+      for (let i = 0; i < ridges; i++) {
+        const base = gap * (i + 1.55);
+        const points: Point[] = [];
+        const count = 120;
+        const twist = i * 0.17;
+
+        for (let s = 0; s <= count; s++) {
+          const t = (s / count) * Math.PI * 2;
+          const lobe = 0.07 * Math.sin(t * 2 + 0.55 + i * 0.025);
+          const ripple = 1 + 0.03 * Math.sin(t * 5 + twist) + 0.016 * Math.sin(t * 3 - twist * 1.4);
+          const arch = 1 - 0.11 * Math.sin(t + 0.35) ** 2;
+          const x = cx + Math.cos(t + lobe) * base * aspectX * ripple;
+          const y =
+            cy +
+            Math.sin(t + lobe) * base * aspectY * arch * ripple +
+            base * 0.12 * Math.cos(t * 2);
+
+          points.push([x, y]);
+        }
+
+        fingerprint.push(points);
+      }
+    };
+
+    const renderStatic = () => {
+      staticLayer = document.createElement('canvas');
+      staticLayer.width = canvas.width;
+      staticLayer.height = canvas.height;
+
+      const layer = staticLayer.getContext('2d');
+      if (!layer) return;
+
+      layer.setTransform(dpr, 0, 0, dpr, 0, 0);
+      layer.lineCap = 'round';
+      layer.lineJoin = 'round';
+
+      const left = cx - baseMax * aspectX;
+      const right = cx + baseMax * aspectX;
+      const baseGradient = layer.createLinearGradient(left, 0, right, 0);
+      const sheenGradient = layer.createLinearGradient(left, 0, right, 0);
+
+      if (dark) {
+        baseGradient.addColorStop(0, 'rgba(243,241,236,0.06)');
+        baseGradient.addColorStop(0.35, 'rgba(243,241,236,0.2)');
+        baseGradient.addColorStop(0.62, 'rgba(203,213,225,0.4)');
+        baseGradient.addColorStop(0.82, 'rgba(129,140,248,0.3)');
+        baseGradient.addColorStop(1, 'rgba(243,241,236,0.08)');
+
+        sheenGradient.addColorStop(0, 'rgba(255,255,255,0.03)');
+        sheenGradient.addColorStop(0.55, 'rgba(255,255,255,0.32)');
+        sheenGradient.addColorStop(1, 'rgba(129,140,248,0.12)');
+      } else {
+        baseGradient.addColorStop(0, 'rgba(13,13,12,0.05)');
+        baseGradient.addColorStop(0.35, 'rgba(13,13,12,0.19)');
+        baseGradient.addColorStop(0.62, 'rgba(13,13,12,0.38)');
+        baseGradient.addColorStop(0.82, 'rgba(45,45,50,0.25)');
+        baseGradient.addColorStop(1, 'rgba(13,13,12,0.08)');
+
+        sheenGradient.addColorStop(0, 'rgba(255,255,255,0)');
+        sheenGradient.addColorStop(0.55, 'rgba(255,255,255,0.7)');
+        sheenGradient.addColorStop(1, 'rgba(255,255,255,0.1)');
+      }
+
+      for (const points of fingerprint) {
+        layer.beginPath();
+        points.forEach(([x, y], index) => {
+          if (index === 0) layer.moveTo(x, y);
+          else layer.lineTo(x, y);
+        });
+        layer.closePath();
+
+        layer.strokeStyle = baseGradient;
+        layer.lineWidth = 1.45;
+        layer.stroke();
+
+        layer.save();
+        layer.translate(-0.6, -0.6);
+        layer.strokeStyle = sheenGradient;
+        layer.lineWidth = 0.55;
+        layer.stroke();
+        layer.restore();
+      }
+    };
+
+    const drawFrame = (now: number) => {
+      const time = now * 0.001;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const aura = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseMax * 1.9);
+      const auraAlpha = 0.05 + 0.02 * Math.sin(time * 0.8);
+      aura.addColorStop(
+        0,
+        dark ? `rgba(99,102,241,${auraAlpha})` : `rgba(79,70,229,${auraAlpha * 0.8})`,
+      );
+      aura.addColorStop(
+        0.55,
+        dark ? `rgba(56,189,248,${auraAlpha * 0.45})` : `rgba(14,165,233,${auraAlpha * 0.35})`,
+      );
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, width, height);
+
+      if (staticLayer) ctx.drawImage(staticLayer, 0, 0, width, height);
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (dark) ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = 0; i < fingerprint.length; i++) {
+        const gate = Math.sin(time * (0.55 + (i % 5) * 0.07) + i * 1.37);
+        if (gate < 0.48) continue;
+
+        const alpha = Math.min(1, (gate - 0.48) * 1.7);
+        const points = fingerprint[i]!;
+        const count = points.length - 1;
+        const speed = 0.045 + 0.018 * Math.sin(i * 1.9);
+        const center = (((time * speed + i * 0.193) % 1) + 1) % 1;
+        const arc = 0.05 + 0.035 * Math.sin(i * 2.3 + time * 0.15);
+        const steps = 12;
+        const isSky = i % 3 === 0;
+        const rgb = dark
+          ? isSky
+            ? '56,189,248'
+            : '129,140,248'
+          : isSky
+            ? '14,165,233'
+            : '79,70,229';
+
+        ctx.beginPath();
+        for (let k = 0; k <= steps; k++) {
+          const frac = center - arc / 2 + (arc * k) / steps;
+          const wrapped = ((frac % 1) + 1) % 1;
+          const pos = wrapped * count;
+          const i0 = Math.floor(pos) % count;
+          const i1 = (i0 + 1) % count;
+          const f = pos - Math.floor(pos);
+          const p0 = points[i0]!;
+          const p1 = points[i1]!;
+          const x = p0[0] + (p1[0] - p0[0]) * f;
+          const y = p0[1] + (p1[1] - p0[1]) * f;
+
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        ctx.shadowColor = `rgba(${rgb},0.9)`;
+        ctx.shadowBlur = dark ? 16 : 12;
+        ctx.strokeStyle = `rgba(${rgb},${0.28 * alpha})`;
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(${rgb},${0.9 * alpha})`;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255,255,255,${0.5 * alpha})`;
+        ctx.lineWidth = 0.55;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    };
+
+    const loop = (now: number) => {
+      raf = 0;
+      if (!visible || reduced) return;
+
+      if (now - lastDraw >= 32) {
+        lastDraw = now;
+        drawFrame(now);
+      }
+      raf = window.requestAnimationFrame(loop);
+    };
+
+    const start = () => {
+      if (raf || reduced || !visible) return;
+      lastDraw = 0;
+      raf = window.requestAnimationFrame(loop);
+    };
+
+    const stop = () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const resize = () => {
+      const rect = hero.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      buildFingerprint();
+      renderStatic();
+      drawFrame(performance.now());
+    };
+
+    resize();
+
+    const resizeObserver = new ResizeObserver(() => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(resize, 90);
+    });
+    resizeObserver.observe(hero);
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        if (visible) start();
+        else stop();
+      },
+      { threshold: 0.02 },
+    );
+    intersectionObserver.observe(hero);
+
+    const themeObserver = new MutationObserver(() => {
+      const nextDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (nextDark === dark) return;
+      dark = nextDark;
+      renderStatic();
+      drawFrame(performance.now());
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class'],
+    });
+
+    reduceQuery.addEventListener('change', (event) => {
+      reduced = event.matches;
+      if (reduced) {
+        stop();
+        drawFrame(performance.now());
+      } else if (visible) {
+        start();
+      }
+    });
+
+    hero.addEventListener('pointermove', (event) => {
+      if (reduced || !finePointer.matches) return;
+      const rect = hero.getBoundingClientRect();
+      const nx = (event.clientX - rect.left) / rect.width - 0.5;
+      const ny = (event.clientY - rect.top) / rect.height - 0.5;
+      hero.style.setProperty('--fp-x', `${(nx * -16).toFixed(1)}px`);
+      hero.style.setProperty('--fp-y', `${(ny * -9).toFixed(1)}px`);
+    });
+
+    hero.addEventListener('pointerleave', () => {
+      hero.style.setProperty('--fp-x', '0px');
+      hero.style.setProperty('--fp-y', '0px');
+    });
+
+    start();
+  }
+</script>
