@@ -82,9 +82,19 @@ The build is fully static. Deploy `dist/` to Cloudflare Workers static assets or
 Pages:
 
 ```sh
+pnpm deploy                # runs pnpm build, then npx wrangler deploy
+```
+
+Or run them separately:
+
+```sh
 pnpm build
 npx wrangler deploy        # uses wrangler.jsonc -> ./dist
 ```
+
+For Cloudflare Workers Builds, set the **Build command** to `pnpm build` and keep the
+**Deploy command** as `npx wrangler deploy` (or use `pnpm deploy`). Because `dist/` is
+gitignored, `wrangler deploy` will fail with a missing directory if the build command is empty.
 
 Or connect the repository to Cloudflare Pages with build command `pnpm build` and output
 directory `dist`.
