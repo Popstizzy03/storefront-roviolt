@@ -21,6 +21,7 @@ learning, AI tools, and unified identity.
 - Light / dark / system theme with a zero-flicker inline bootstrap script (`localStorage` key: `theme`)
 - Editorial layout with a big-type hero, simple ecosystem product rows, dual-audience section, trust columns, and dark footer CTA
 - Lightweight canvas hero background: metallic fingerprint ridges with travelling electric arcs (honours `prefers-reduced-motion`, pauses off-screen, recolours with the theme)
+- Edge-to-edge ROVIOLT footer watermark with a metallic fade, cursor spotlight, and animated indigo/sky shimmer (honours `prefers-reduced-motion`)
 - Copyright and hero years update automatically in the browser via `[data-current-year]` (with build-time fallback)
 - Self-hosted Epilogue (display) and Mona Sans (body) fonts
 - Reusable `<SEOHead />` component: canonical, robots, Open Graph, Twitter cards, and JSON-LD
@@ -47,6 +48,7 @@ learning, AI tools, and unified identity.
 │   │   ├── AudienceStrip.astro
 │   │   ├── EcosystemGrid.astro
 │   │   ├── Footer.astro
+│   │   ├── FooterWatermark.astro
 │   │   ├── Header.astro
 │   │   ├── Hero.astro
 │   │   ├── Icon.astro

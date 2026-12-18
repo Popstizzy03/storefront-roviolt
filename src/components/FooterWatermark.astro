@@ -1,0 +1,210 @@
+---
+interface Props {
+  text?: string;
+  class?: string;
+}
+
+const { text = 'ROVIOLT', class: className = '' } = Astro.props;
+---
+
+<div
+  class:list={['footer-watermark', className]}
+  data-footer-watermark
+  aria-hidden="true"
+>
+  <svg
+    class="footer-watermark-svg"
+    viewBox="0 0 1000 180"
+    preserveAspectRatio="xMidYMax meet"
+    data-watermark-svg
+    focusable="false"
+  >
+    <defs>
+      <!-- Base metallic fade -->
+      <linearGradient id="footer-watermark-base" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0.18" />
+        <stop offset="42%" stop-color="currentColor" stop-opacity="0.09" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+      </linearGradient>
+
+      <!-- Cursor spotlight -->
+      <radialGradient
+        id="footer-watermark-glow"
+        data-watermark-glow
+        cx="50%"
+        cy="50%"
+        r="38%"
+        gradientUnits="objectBoundingBox"
+      >
+        <stop offset="0%" stop-color="#eef2ff" stop-opacity="0.68" />
+        <stop offset="28%" stop-color="#c7d2fe" stop-opacity="0.36" />
+        <stop offset="62%" stop-color="#818cf8" stop-opacity="0.1" />
+        <stop offset="100%" stop-color="#818cf8" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Static hairline outline -->
+      <linearGradient id="footer-watermark-outline" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0.16" />
+        <stop offset="50%" stop-color="currentColor" stop-opacity="0.05" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0.18" />
+      </linearGradient>
+
+      <!-- Slow travelling shimmer -->
+      <linearGradient id="footer-watermark-shimmer" x1="-120%" y1="0%" x2="0%" y2="0%">
+        <stop offset="0%" stop-color="#818cf8" stop-opacity="0" />
+        <stop offset="42%" stop-color="#c7d2fe" stop-opacity="0.55" />
+        <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.45" />
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+        <animate attributeName="x1" values="-120%;80%" dur="9s" repeatCount="indefinite" />
+        <animate attributeName="x2" values="0%;200%" dur="9s" repeatCount="indefinite" />
+      </linearGradient>
+    </defs>
+
+    <text
+      data-watermark-text
+      class="footer-watermark-text"
+      x="50%"
+      y="150"
+      text-anchor="middle"
+      fill="url(#footer-watermark-base)">{text}</text
+    >
+    <text
+      class="footer-watermark-text footer-watermark-glow"
+      x="50%"
+      y="150"
+      text-anchor="middle"
+      fill="url(#footer-watermark-glow)">{text}</text
+    >
+    <text
+      class="footer-watermark-text footer-watermark-outline"
+      x="50%"
+      y="150"
+      text-anchor="middle"
+      fill="none"
+      stroke="url(#footer-watermark-outline)"
+      stroke-width="0.7">{text}</text
+    >
+    <text
+      class="footer-watermark-text footer-watermark-shimmer"
+      x="50%"
+      y="150"
+      text-anchor="middle"
+      fill="none"
+      stroke="url(#footer-watermark-shimmer)"
+      stroke-width="0.9">{text}</text
+    >
+  </svg>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-footer-watermark]');
+  const footer = root?.closest<HTMLElement>('.site-footer');
+  const svg = root?.querySelector<SVGSVGElement>('[data-watermark-svg]');
+  const text = root?.querySelector<SVGTextElement>('[data-watermark-text]');
+  const glow = root?.querySelector<SVGRadialGradientElement>('[data-watermark-glow]');
+
+  if (root && footer && svg && text && glow) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    let frame = 0;
+    let pointerX = 50;
+    let pointerY = 50;
+
+    const measure = () => {
+      const bbox = text.getBBox();
+      if (bbox.width <= 0 || bbox.height <= 0) return;
+
+      const padX = bbox.width * 0.015;
+      const padY = bbox.height * 0.1;
+
+      svg.setAttribute(
+        'viewBox',
+        `${bbox.x - padX} ${bbox.y - padY} ${bbox.width + padX * 2} ${bbox.height + padY * 2}`,
+      );
+    };
+
+    const paint = () => {
+      frame = 0;
+      glow.setAttribute('cx', `${pointerX}%`);
+      glow.setAttribute('cy', `${pointerY}%`);
+    };
+
+    const queuePaint = () => {
+      if (!frame) frame = window.requestAnimationFrame(paint);
+    };
+
+    const trackPointer = (event: PointerEvent) => {
+      if (reducedMotion.matches || !finePointer.matches) return;
+
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      pointerX = Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100));
+      pointerY = Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100));
+      queuePaint();
+    };
+
+    const resetPointer = () => {
+      if (reducedMotion.matches || !finePointer.matches) return;
+      pointerX = 50;
+      pointerY = 50;
+      queuePaint();
+    };
+
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+    window.addEventListener('resize', measure, { passive: true });
+
+    footer.addEventListener('pointermove', trackPointer, { passive: true });
+    footer.addEventListener('pointerleave', resetPointer);
+  }
+</script>
+
+<style>
+  .footer-watermark {
+    width: 100%;
+    color: var(--ink);
+    pointer-events: none;
+    user-select: none;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(0 0 0 / 0.6) 9%,
+      #000 28%,
+      rgb(0 0 0 / 0.42) 72%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(0 0 0 / 0.6) 9%,
+      #000 28%,
+      rgb(0 0 0 / 0.42) 72%,
+      transparent 100%
+    );
+  }
+
+  .footer-watermark-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .footer-watermark-text {
+    font-family: var(--font-display);
+    font-size: 152px;
+    font-weight: 900;
+    letter-spacing: -0.045em;
+  }
+
+  .footer-watermark-glow {
+    filter: drop-shadow(0 0 20px rgb(129 140 248 / 0.25));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .footer-watermark-shimmer {
+      display: none;
+    }
+  }
+</style>
