@@ -26,7 +26,7 @@ learning, AI tools, and unified identity.
 - Self-hosted Epilogue (display) and Mona Sans (body) fonts
 - Reusable `<SEOHead />` component: canonical, robots, Open Graph, Twitter cards, and JSON-LD
   (`@graph` with `Organization` and `WebSite` schemas for Roviolt and its subdomains)
-- Custom Roviolt brand mark, favicons, and generated Open Graph image
+- Custom Roviolt brand mark, full favicon set, web app manifest, and generated Open Graph image
 - Minimal client-side JS (theme, mobile nav with focus trap, active section highlighting)
 
 ## Project Structure
@@ -35,14 +35,18 @@ learning, AI tools, and unified identity.
 /
 ├── public/
 │   ├── _headers
+│   ├── android-chrome-192x192.png
+│   ├── android-chrome-512x512.png
 │   ├── apple-touch-icon.png
+│   ├── favicon-16x16.png
+│   ├── favicon-32x32.png
 │   ├── favicon.ico
-│   ├── favicon.svg
 │   ├── fonts/
 │   │   ├── epilogue/
 │   │   └── mona-sans/
 │   ├── og-image.png
-│   └── robots.txt
+│   ├── robots.txt
+│   └── site.webmanifest
 ├── src/
 │   ├── components/
 │   │   ├── AudienceStrip.astro
