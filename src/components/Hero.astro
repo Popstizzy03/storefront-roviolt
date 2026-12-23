@@ -32,7 +32,10 @@ const products = [
 ---
 
 <section class="hero">
-  <canvas class="hero-fingerprint" data-hero-fingerprint aria-hidden="true"></canvas>
+  <div class="hero-fingerprint" data-hero-fingerprint aria-hidden="true">
+    <canvas class="hero-fingerprint-static" data-hero-fingerprint-static></canvas>
+    <canvas class="hero-fingerprint-arcs" data-hero-fingerprint-arcs></canvas>
+  </div>
 
   <div class="shell hero-inner relative z-10">
     <p class="eyebrow">
@@ -104,20 +107,28 @@ const products = [
 </section>
 
 <script>
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-fingerprint]');
-  const hero = canvas?.closest<HTMLElement>('.hero');
-  const ctx = canvas?.getContext('2d');
+  const wrapper = document.querySelector<HTMLElement>('[data-hero-fingerprint]');
+  const staticCanvas = wrapper?.querySelector<HTMLCanvasElement>('[data-hero-fingerprint-static]');
+  const arcCanvas = wrapper?.querySelector<HTMLCanvasElement>('[data-hero-fingerprint-arcs]');
+  const hero = wrapper?.closest<HTMLElement>('.hero');
+  const staticCtx = staticCanvas?.getContext('2d');
+  const arcCtx = arcCanvas?.getContext('2d');
 
-  if (canvas && hero && ctx) {
+  if (wrapper && staticCanvas && arcCanvas && hero && staticCtx && arcCtx) {
     type Point = [number, number];
 
     const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    // The background is soft and masked, so it does not need full retina resolution.
+    const staticDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const arcDpr = Math.min(window.devicePixelRatio || 1, 1.25);
+
     let reduced = reduceQuery.matches;
     let dark = document.documentElement.getAttribute('data-theme') === 'dark';
     let visible = true;
+    let scrolling = false;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     let width = 0;
     let height = 0;
     let cx = 0;
@@ -126,10 +137,10 @@ const products = [
     let aspectX = 0.86;
     let aspectY = 1.4;
     let fingerprint: Point[][] = [];
-    let staticLayer: HTMLCanvasElement | null = null;
     let raf = 0;
     let lastDraw = 0;
     let resizeTimer = 0;
+    let scrollTimer = 0;
 
     const buildFingerprint = () => {
       const mobile = width < 768;
@@ -168,16 +179,20 @@ const products = [
     };
 
     const renderStatic = () => {
-      staticLayer = document.createElement('canvas');
-      staticLayer.width = canvas.width;
-      staticLayer.height = canvas.height;
-
-      const layer = staticLayer.getContext('2d');
-      if (!layer) return;
-
-      layer.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const layer = staticCtx;
+      layer.setTransform(staticDpr, 0, 0, staticDpr, 0, 0);
+      layer.clearRect(0, 0, width, height);
       layer.lineCap = 'round';
       layer.lineJoin = 'round';
+      layer.globalCompositeOperation = 'source-over';
+
+      // Paint the soft ambient aura once on the cached layer instead of per frame.
+      const aura = layer.createRadialGradient(cx, cy, 0, cx, cy, baseMax * 1.9);
+      aura.addColorStop(0, dark ? 'rgba(99,102,241,0.05)' : 'rgba(79,70,229,0.04)');
+      aura.addColorStop(0.55, dark ? 'rgba(56,189,248,0.023)' : 'rgba(14,165,233,0.014)');
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      layer.fillStyle = aura;
+      layer.fillRect(0, 0, width, height);
 
       const left = cx - baseMax * aspectX;
       const right = cx + baseMax * aspectX;
@@ -227,31 +242,14 @@ const products = [
       }
     };
 
-    const drawFrame = (now: number) => {
+    const drawArcs = (now: number) => {
       const time = now * 0.001;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const ctx = arcCtx;
+      ctx.setTransform(arcDpr, 0, 0, arcDpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
-
-      const aura = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseMax * 1.9);
-      const auraAlpha = 0.05 + 0.02 * Math.sin(time * 0.8);
-      aura.addColorStop(
-        0,
-        dark ? `rgba(99,102,241,${auraAlpha})` : `rgba(79,70,229,${auraAlpha * 0.8})`,
-      );
-      aura.addColorStop(
-        0.55,
-        dark ? `rgba(56,189,248,${auraAlpha * 0.45})` : `rgba(14,165,233,${auraAlpha * 0.35})`,
-      );
-      aura.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, width, height);
-
-      if (staticLayer) ctx.drawImage(staticLayer, 0, 0, width, height);
-
-      ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      if (dark) ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 
       for (let i = 0; i < fingerprint.length; i++) {
         const gate = Math.sin(time * (0.55 + (i % 5) * 0.07) + i * 1.37);
@@ -290,38 +288,54 @@ const products = [
           else ctx.lineTo(x, y);
         }
 
-        ctx.shadowColor = `rgba(${rgb},0.9)`;
-        ctx.shadowBlur = dark ? 16 : 12;
-        ctx.strokeStyle = `rgba(${rgb},${0.28 * alpha})`;
-        ctx.lineWidth = 4.2;
+        // Layered strokes emulate the glow without expensive per-frame shadowBlur.
+        ctx.strokeStyle = `rgba(${rgb},${0.09 * alpha})`;
+        ctx.lineWidth = 5.6;
         ctx.stroke();
 
-        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(${rgb},${0.26 * alpha})`;
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
         ctx.strokeStyle = `rgba(${rgb},${0.9 * alpha})`;
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = 1.15;
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(255,255,255,${0.5 * alpha})`;
-        ctx.lineWidth = 0.55;
+        ctx.strokeStyle = `rgba(255,255,255,${0.55 * alpha})`;
+        ctx.lineWidth = 0.45;
         ctx.stroke();
       }
 
-      ctx.restore();
+      ctx.globalCompositeOperation = 'source-over';
+    };
+
+    const clearArcs = () => {
+      arcCtx.setTransform(arcDpr, 0, 0, arcDpr, 0, 0);
+      arcCtx.clearRect(0, 0, width, height);
+    };
+
+    const fingerprintOnScreen = () => {
+      if (!width || !height) return true;
+      const rect = hero.getBoundingClientRect();
+      const reach = baseMax * aspectY * 1.35;
+      const top = rect.top + cy - reach;
+      const bottom = rect.top + cy + reach;
+      return bottom > -80 && top < window.innerHeight + 80;
     };
 
     const loop = (now: number) => {
       raf = 0;
-      if (!visible || reduced) return;
+      if (!visible || reduced || scrolling) return;
 
-      if (now - lastDraw >= 32) {
+      if (now - lastDraw >= 33) {
         lastDraw = now;
-        drawFrame(now);
+        drawArcs(now);
       }
       raf = window.requestAnimationFrame(loop);
     };
 
     const start = () => {
-      if (raf || reduced || !visible) return;
+      if (raf || reduced || !visible || scrolling || !fingerprintOnScreen()) return;
       lastDraw = 0;
       raf = window.requestAnimationFrame(loop);
     };
@@ -333,20 +347,28 @@ const products = [
 
     const resize = () => {
       const rect = hero.getBoundingClientRect();
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      const nextWidth = Math.max(1, rect.width);
+      const nextHeight = Math.max(1, rect.height);
+
+      if (Math.abs(nextWidth - width) < 0.5 && Math.abs(nextHeight - height) < 0.5) return;
+
+      width = nextWidth;
+      height = nextHeight;
+      staticCanvas.width = Math.round(width * staticDpr);
+      staticCanvas.height = Math.round(height * staticDpr);
+      arcCanvas.width = Math.round(width * arcDpr);
+      arcCanvas.height = Math.round(height * arcDpr);
       buildFingerprint();
       renderStatic();
-      drawFrame(performance.now());
+      if (reduced) clearArcs();
+      else if (!scrolling) drawArcs(performance.now());
     };
 
     resize();
 
     const resizeObserver = new ResizeObserver(() => {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(resize, 90);
+      resizeTimer = window.setTimeout(resize, 120);
     });
     resizeObserver.observe(hero);
 
@@ -365,7 +387,7 @@ const products = [
       if (nextDark === dark) return;
       dark = nextDark;
       renderStatic();
-      drawFrame(performance.now());
+      if (!reduced && !scrolling) drawArcs(performance.now());
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
@@ -376,14 +398,32 @@ const products = [
       reduced = event.matches;
       if (reduced) {
         stop();
-        drawFrame(performance.now());
-      } else if (visible) {
+        clearArcs();
+      } else {
         start();
       }
     });
 
+    // Freeze the arcs while the page is being scrolled; the static metallic
+    // fingerprint stays visible, then the animation resumes once scrolling settles.
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!scrolling) {
+          scrolling = true;
+          stop();
+        }
+        window.clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(() => {
+          scrolling = false;
+          start();
+        }, 140);
+      },
+      { passive: true },
+    );
+
     hero.addEventListener('pointermove', (event) => {
-      if (reduced || !finePointer.matches) return;
+      if (reduced || scrolling || !finePointer.matches) return;
       const rect = hero.getBoundingClientRect();
       const nx = (event.clientX - rect.left) / rect.width - 0.5;
       const ny = (event.clientY - rect.top) / rect.height - 0.5;
